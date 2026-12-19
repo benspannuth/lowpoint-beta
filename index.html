@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- connect-src 'self' means the page is not able to send a video anywhere else -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0f1915">
+<meta name="description" content="Upload a golf swing, compare it with tour pros, and get the one thing to work on next.">
+<title>Lowpoint beta: one thing to fix in your golf swing</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="bar">
+  <button class="brand" id="go-home" aria-label="Lowpoint home">Low<i>point</i> <small>beta</small></button>
+  <button class="link" id="go-history">My swings</button>
+</header>
+<main id="body" aria-live="polite"><p class="center muted">Loading…</p></main>
+<input type="file" id="in-file" accept="video/*" hidden>
+<input type="file" id="in-cam" accept="video/*" capture="environment" hidden>
+<div id="workers" aria-hidden="true"></div>
+<script type="module" src="js/app.js"></script>
+<noscript>Lowpoint needs JavaScript, because your video is analysed in your browser.</noscript>
+</body>
+</html>

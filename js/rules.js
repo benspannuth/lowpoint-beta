@@ -1,0 +1,72 @@
+// The checks and the coaching copy. Targets are NOT here: they come from data/norms.json (measured on pro swings).
+// low / high: what it means when the value is below / above the pro range. null = not worth coaching on that side.
+// w: coaching priority 1-5.  focus:false = shown for information only, never the thing to work on.
+// m: measurement margin (an estimate). A value must be this far outside the pro range before it is called a fault.
+// words: plain-language direction for negative / positive values.
+// repeat: only becomes a focus when it shows up in more than one swing.
+export const RULES = [
+  { key: 'stance_width', view: 'faceon', phase: 'Setup', w: 5, focus: true, m: 0.15, label: 'Stance width', unit: '×', at: 'address', overlay: 'stance',
+    why: 'Your stance is the base for everything after it.',
+    low: { fault: 'Stance too narrow', fix: 'Widen until your heels are about shoulder width, a little wider for driver.', drill: 'Push two tees in to mark your heel spots. Hit 10 balls from the same marks.' },
+    high: { fault: 'Stance too wide', fix: 'Bring your feet in until you can turn freely and finish on your lead foot.', drill: 'Mark your heel spots with tees, then hold every finish for 3 seconds.' } },
+  { key: 'bend_address', view: 'dtl', phase: 'Setup', w: 5, focus: true, m: 4, label: 'Forward bend at address', unit: '°', at: 'address', overlay: 'spine', series: 'bend',
+    why: 'How you bend over the ball sets how much room your arms have.',
+    low: { fault: 'Too upright at address', fix: 'Push your hips back until your arms hang freely under your shoulders.', drill: 'Hold a club along your spine, touching head, upper back and tailbone. Hinge forward, then take your grip. 10 times.' },
+    high: { fault: 'Too bent over at address', fix: 'Stand a little taller until your arms hang straight under your shoulders.', drill: 'Set up, then let go with one hand. It should hang right where the grip is.' } },
+  { key: 'slide_impact', words: ['back', 'forward'], view: 'faceon', phase: 'Impact', w: 5, focus: true, m: 1.3, label: 'Hips toward target at impact', unit: 'in', at: 'impact', overlay: 'pelvis_lat', series: 'pelvis_lat',
+    why: 'Getting onto your lead side helps you hit the ball before the ground.',
+    low: { fault: 'Hanging back', fix: 'Get your weight onto your lead foot before you hit the ball.', drill: 'Step drill: start with feet together, step onto the lead foot, then swing. 10 slow ones.' },
+    high: { fault: 'Sliding past the ball', fix: 'Make a small shift, then turn your lead hip back behind you.', drill: 'Stand a stick just outside your lead hip. Turn through without pushing it over.' } },
+  { key: 'hip_toward_ball', words: ['back', 'toward ball'], view: 'dtl', phase: 'Impact', w: 4, focus: true, m: 1.5, label: 'Hips stay back', unit: 'in', at: 'impact', overlay: 'pelvis', series: 'hip_toward_ball',
+    why: 'When your hips move at the ball, your arms run out of room and contact gets inconsistent.',
+    low: null,
+    high: { fault: 'Hips move toward the ball', fix: 'Turn your lead hip back behind you as you swing down.', drill: 'Stand with your backside touching a wall. Make slow swings with no ball, keeping your lead cheek on the wall through impact.' } },
+  { key: 'sway_top', words: ['toward target', 'off the ball'], view: 'faceon', phase: 'Backswing', w: 4, focus: true, m: 1.3, label: 'Hip sway going back', unit: 'in', at: 'top', overlay: 'pelvis_lat', series: 'pelvis_lat',
+    why: 'The further you drift, the more you have to time getting back to the ball.',
+    low: { fault: 'Leaning toward the target going back', fix: 'Feel the pressure move into your trail foot as you swing back.', drill: 'Lift your lead heel slightly as you swing back, then replace it to start down.' },
+    high: { fault: 'Swaying off the ball', fix: 'Turn your trail hip behind you instead of shifting sideways.', drill: 'Stand a stick just outside your trail hip. Turn back without touching it.' } },
+  { key: 'bend_change', words: ['taller', 'lower'], view: 'dtl', phase: 'Impact', w: 4, focus: true, m: 3.5, label: 'Posture kept to impact', unit: '°', at: 'impact', overlay: 'spine', series: 'bend',
+    why: 'Keeping your posture returns the club to the ball at the same height each time.',
+    low: { fault: 'Standing up through impact', fix: 'Keep your chest over the ball as you turn through.', drill: 'Slow half-swings with your backside brushing a wall the whole way.' },
+    high: { fault: 'Dipping into the ball', fix: 'Turn through without dropping your chest.', drill: 'Half-swings with no ball, brushing the grass at the same depth every time.' } },
+  { key: 'head_at_impact', words: ['back', 'forward'], view: 'faceon', phase: 'Impact', w: 3, focus: true, m: 1.3, label: 'Head position at impact', unit: 'in', at: 'impact', overlay: 'head_lat', series: 'head_lat',
+    why: 'A head that lunges or falls back moves the bottom of your swing.',
+    low: { fault: 'Falling back from the target', fix: 'Let your chest move over your lead foot as you swing through.', drill: 'Finish with your trail heel up, balanced on the lead foot. Hold for 3 seconds.' },
+    high: { fault: 'Lunging at the target', fix: 'Let your hips lead while your chest stays back.', drill: 'Half-swings with your feet together.' } },
+  { key: 'hand_path', words: ['inside', 'outside'], view: 'dtl', phase: 'Downswing', w: 3, focus: true, repeat: true, m: 3, label: 'Hand path coming down', unit: 'in', at: 'impact', overlay: 'hands', series: 'hand_height',
+    why: 'This compares where your hands travel coming down with where they went up.',
+    low: { fault: 'Hands drop too far inside', fix: 'Keep your chest turning so your hands stay in front of you.', drill: 'Half-swings with a towel held under both arms.' },
+    high: { fault: 'Hands move out coming down (over the top)', fix: 'Shift onto your lead foot before your shoulders unwind.', drill: 'Put a headcover a few inches outside the ball. Miss it with slow half-swings.' } },
+  { key: 'bend_change_top', words: ['taller', 'lower'], view: 'dtl', phase: 'Backswing', w: 2, focus: true, m: 3.5, label: 'Posture kept to the top', unit: '°', at: 'top', overlay: 'spine', series: 'bend',
+    why: 'Losing your posture going back means finding it again on the way down.',
+    low: { fault: 'Standing up in the backswing', fix: 'Turn your chest without lifting it.', drill: 'Arms crossed, turn so your lead shoulder points at the ground just beyond the ball. 10 times.' },
+    high: { fault: 'Dipping in the backswing', fix: 'Turn your shoulders instead of dropping them.', drill: 'Arms-crossed turns in a mirror, keeping your head level.' } },
+  { key: 'head_sway_top', words: ['toward target', 'off the ball'], view: 'faceon', phase: 'Backswing', w: 2, focus: true, m: 1.3, label: 'Head drift going back', unit: 'in', at: 'top', overlay: 'head_lat', series: 'head_lat',
+    why: 'A steadier head makes the bottom of the swing easier to repeat.',
+    low: { fault: 'Head leans toward the target going back', fix: 'Turn your chest over your trail leg.', drill: 'Arms-crossed turns, finishing with your chest over your trail thigh.' },
+    high: { fault: 'Head drifts off the ball', fix: 'Turn your chest rather than moving it sideways.', drill: 'Slow turns in a mirror with a vertical line to check against.' } },
+  { key: 'hip_rise', words: ['lower', 'higher'], view: 'both', phase: 'Impact', w: 2, focus: true, m: 1.5, label: 'Hips rise by impact', unit: 'in', at: 'impact', overlay: 'hip_rise', series: 'hip_rise',
+    why: 'Some rise is normal as the lead leg straightens. Too much, too early, lifts you off the ball.',
+    low: null,
+    high: { fault: 'Hips lift too early', fix: 'Shift to your lead foot and turn before that leg straightens.', drill: 'Pause at the top, press into your lead foot, then swing. 10 slow ones.' } },
+  { key: 'head_drop', words: ['higher', 'lower'], view: 'both', phase: 'Impact', w: 2, focus: true, m: 1.5, label: 'Head drop by impact', unit: 'in', at: 'impact', overlay: 'head', series: 'head_drop',
+    why: 'A little drop is normal. A big change in height makes solid contact harder.',
+    low: { fault: 'Head lifts before impact', fix: 'Keep your chest down while you turn through.', drill: 'Brush a tee out of the ground, 10 half-swings.' },
+    high: { fault: 'Head drops a long way', fix: 'Turn around a level head.', drill: 'Slow swings watching your reflection stay level.' } },
+  { key: 'head_toward_ball', words: ['away', 'toward ball'], view: 'dtl', phase: 'Impact', w: 2, focus: false, m: 1.5, label: 'Head toward the ball', unit: 'in', at: 'impact', overlay: 'head', series: 'head_toward_ball',
+    low: { fault: 'Head moves away from the ball' }, high: { fault: 'Head moves toward the ball' } },
+  { key: 'knee_flex_address', view: 'dtl', phase: 'Setup', w: 3, focus: false, m: 8, label: 'Knee flex at address', unit: '°', at: 'address', overlay: 'none', low: { fault: 'Legs look straight' }, high: { fault: 'Knees look very bent' } },
+  { key: 'lead_arm_top', view: 'faceon', phase: 'Backswing', w: 1, focus: false, m: 12, label: 'Lead arm at the top', unit: '°', at: 'top', overlay: 'none', low: { fault: 'Lead arm looks bent' }, high: null },
+  { key: 'tempo_ratio', view: 'both', phase: 'Tempo', w: 1, focus: false, m: 0.5, label: 'Tempo (back : down)', unit: ':1', at: 'top', overlay: 'none', low: { fault: 'Quick backswing' }, high: { fault: 'Slow backswing' } },
+];
+export const ruleFor = k => RULES.find(r => r.key === k);
+
+// [cause, side, effect, side]: fixing the first often fixes the second.
+export const CAUSES = [
+  ['stance_width', 'low', 'sway_top', 'high'], ['stance_width', 'high', 'slide_impact', 'low'],
+  ['bend_address', 'low', 'bend_change', 'low'], ['bend_address', 'high', 'bend_change', 'low'],
+  ['sway_top', 'high', 'head_sway_top', 'high'], ['sway_top', 'high', 'slide_impact', 'low'], ['sway_top', 'low', 'head_at_impact', 'low'],
+  ['bend_change_top', 'low', 'hand_path', 'high'],
+  ['hip_toward_ball', 'high', 'bend_change', 'low'], ['hip_toward_ball', 'high', 'hip_rise', 'high'], ['hip_toward_ball', 'high', 'head_drop', 'low'],
+  ['slide_impact', 'low', 'head_at_impact', 'low'],
+];
