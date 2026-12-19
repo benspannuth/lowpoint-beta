@@ -163,7 +163,10 @@ const pro = d => { const a = prosFor(d); return a.find(p => p.id === S.pro) || a
 const images = new Map();
 async function image(d) {
   if (!d.sprite || !d.sprite.blob) return null;
-  if (!images.has(d.id)) { for (const [k, v] of images) { (await v)?.close?.(); images.delete(k); } images.set(d.id, createImageBitmap(d.sprite.blob).catch(() => null)); }   // keep one in memory
+  if (!images.has(d.id)) {   // keep one in memory; swap without awaiting, since two drawings can ask at once
+    const old = [...images.values()]; images.clear(); images.set(d.id, createImageBitmap(d.sprite.blob).catch(() => null));
+    for (const v of old) v.then(im => im?.close());
+  }
   return images.get(d.id);
 }
 let paintId = 0;
@@ -175,7 +178,7 @@ async function paint() {
   $('#scrub').value = S.frame; $$('[data-kp]').forEach(b => b.setAttribute('aria-pressed', d.kp[b.dataset.kp] === S.frame));
 }
 async function paintMinis() {
-  const d = cur(); if (!d) return; const im = await image(d), p = prosFor(d).length ? pro(d) : null;
+  const d = cur(); if (!d) return; const im = await image(d), p = prosFor(d).length ? pro(d) : null; if (cur() !== d) return;
   for (const c of $$('[data-mini]')) { const k = c.dataset.mini, q = ruleFor(k); drawUser(c, d, im, d.kp[q.at], { grade: d.grades.find(g => g.key === k), overlay: q.overlay, pro: p, bold: 2 }); }
 }
 let raf = 0, t0 = 0;

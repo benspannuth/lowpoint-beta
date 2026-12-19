@@ -208,6 +208,10 @@ function slowFactor(rows, best) {
   return d < 0.43 ? 1 : Math.min(8, 2 ** Math.max(1, Math.round(Math.log2(d / 0.27))));
 }
 
+// The coarse pass can misjudge slow motion by one step. Detailed tracking gives a better downswing time (seconds, after undoing `slow`),
+// so an impossible one moves the factor: real downswings take about 0.2 to 0.38 s.
+export const refineSlow = (slow, downswing) => slow > 1 && slow < 8 && downswing > 0.38 ? slow * 2 : slow > 1 && downswing < 0.19 ? slow / 2 : slow;
+
 // Find swings in a coarse track: rows {t, wy, sy, hy} = wrist, shoulder and hip height (image y, down is +).
 // A swing = hands come up from low, then drop from shoulder height to the hips quickly, then rise again (the rise rules out lowering the club).
 // Real speed is tried first, then 2x, 4x and 8x slow motion.

@@ -1,5 +1,5 @@
 // Video -> analysed swings. Everything runs in this browser; no frame is ever sent anywhere.
-import { MP_IDX, analyse, findSwings } from './analysis.js';
+import { MP_IDX, analyse, findSwings, refineSlow } from './analysis.js';
 
 export const MAX_SECONDS = 45, PRE = 2.8, POST = 0.9, FPS = 60;
 const err = m => Object.assign(new Error(m), { friendly: true });
@@ -101,6 +101,8 @@ export async function processSwing(video, swing, { club, norms, onProgress = () 
     }
     if (bad / n > 0.05) throw err('Your browser couldn’t step through this video reliably. Try a shorter clip, or 1080p instead of 4K.');
     const A = analyse(K, { fps: FPS, impGuess: Math.round((tHit - start) / step), club, norms, W, H });
+    const better = A.kp && !swing.refined ? refineSlow(slow, (A.kp.impact - A.kp.top) / FPS) : slow;
+    if (better !== slow) return await processSwing(video, { t: start + A.kp.impact * step, slow: better, refined: true }, { club, norms, onProgress, signal });
     const rec = { created: Date.now(), club, slow, fps: FPS, frame_w: W, frame_h: H, view: A.view, quality: A.quality };
     if (!A.quality.ok) return rec;
     // keep just before address .. follow-through
