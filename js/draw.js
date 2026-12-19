@@ -75,3 +75,17 @@ export function drawPro(cv, pro, i) {
   ctx.strokeStyle = 'rgba(255,255,255,.2)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(30, h * .93); ctx.lineTo(w - 30, h * .93); ctx.stroke();
   bones(ctx, F, p => [w / 2 + (p[0] - cx) * T, h * .91 + p[1] * T], PRO, 7);
 }
+
+// Seconds -> position in a pro's frames, at about 0.4x speed with a short hold at both ends. Loops.
+export function proMoment(pro, t) {
+  const m = pro.metrics || {}, k = 2.5, legs = [[0, 0, .7], [0, 23, (m.backswing_s || .8) * k], [23, 39, (m.downswing_s || .27) * k], [39, 53, .5 * k], [53, 53, 1]];
+  t %= legs.reduce((a, l) => a + l[2], 0);
+  for (const [a, b, d] of legs) { if (t < d) return a + (b - a) * t / d; t -= d; }
+  return 53;
+}
+// One moment of a pro's swing, framed on the whole swing so the picture holds still.
+export function drawProMoment(cv, pro, x) {
+  const ctx = blank(cv), i = Math.floor(x), q = x - i, A = pro.frames[i], B = pro.frames[Math.min(pro.frames.length - 1, i + 1)], all = pro.frames.flat();
+  const xs = all.map(p => p[0]), ys = all.map(p => p[1]), x0 = Math.min(...xs) - 25, x1 = Math.max(...xs) + 25, y0 = Math.min(...ys) - 30, y1 = Math.max(...ys) + 25, k = Math.min(W / (x1 - x0), H / (y1 - y0));
+  bones(ctx, A.map((p, j) => [p[0] + (B[j][0] - p[0]) * q, p[1] + (B[j][1] - p[1]) * q]), p => [W / 2 + (p[0] - (x0 + x1) / 2) * k, H / 2 + (p[1] - (y0 + y1) / 2) * k], PRO, 6);
+}
