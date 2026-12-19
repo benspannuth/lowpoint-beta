@@ -1,4 +1,4 @@
-import { coach, grade, rankFaults, maybes, isSoft, ruleFor, normFor, clubGroup, NEED, OF } from './analysis.js';
+import { coach, grade, rankFaults, maybes, byRoom, isSoft, ruleFor, normFor, clubGroup, NEED, OF } from './analysis.js';
 import { allSwings, saveSwing, deleteSwing, clearAll, newId } from './store.js';
 import { loadPose, openVideo, scan, processSwing } from './process.js';
 import { drawUser, drawPro, drawProLike, proIndex, proAt } from './draw.js';
@@ -34,7 +34,8 @@ function report(sw) {
   const ranked = rankFaults(sw.grades, seen, isSoft(sw)), maybe = maybes(sw.grades, seen, isSoft(sw)), f = state.focus, today = f && sw.grades.find(g => g.key === f.key);
   const focus = f && { ...f, rule: ruleFor(f.key), text: ruleFor(f.key)[f.side], today, started: f.since === sw.id, good: f.log.slice(-OF).filter(x => x.good).length, recent: f.log.slice(-OF), also: (ranked.find(r => r.key === f.key) || {}).alsoHelps || [] };
   const justDone = state.done.find(d => d.log[d.log.length - 1].id === sw.id);
-  return { focus, justDone, ranked, maybe: maybe.filter(r => !(f && r.key === f.key)), parked: ranked.filter(r => !(f && r.key === f.key)) };
+  const room = [...ranked, ...maybe.map(m => ({ ...m, maybe: true }))].sort(byRoom);
+  return { focus, justDone, ranked, room, maybe: maybe.filter(r => !(f && r.key === f.key)), parked: ranked.filter(r => !(f && r.key === f.key)) };
 }
 
 /* ---------- analysing */
@@ -93,12 +94,11 @@ function jobPage() {
     <p class="note">Usually a minute or two. Keep this screen open and your phone unlocked.</p><button class="btn" id="cancel">Cancel</button>`;
 }
 // you against the pro range, on one line
-function gauge(g) {
-  if (!g || !g.pro || g.value == null) return '';
+const bar = g => {
   const [a, m, b] = g.pro, pad = (b - a) * .25 || 1, lo = Math.min(a, g.value) - pad, hi = Math.max(b, g.value) + pad, x = v => ((v - lo) / (hi - lo) * 100).toFixed(1);
-  return `<div class="gauge" role="img" aria-label="You ${num(g.value, g.key)}, most pros ${range(g)}"><i class="zone" style="left:${x(a)}%;width:${(x(b) - x(a)).toFixed(1)}%"></i><i class="midp" style="left:${x(m)}%"></i><i class="you ${g.status}" style="left:${x(g.value)}%"></i></div>
-    <div class="gaugekey"><span><i class="k ${g.status}"></i>You ${num(g.value, g.key)}</span><span><i class="k zone"></i>Most pros ${range(g)}</span></div>`;
-}
+  return `<div class="gauge" role="img" aria-label="You ${num(g.value, g.key)}, most pros ${range(g)}"><i class="zone" style="left:${x(a)}%;width:${(x(b) - x(a)).toFixed(1)}%"></i><i class="midp" style="left:${x(m)}%"></i><i class="you ${g.status}" style="left:${x(g.value)}%"></i></div>`;
+};
+const gauge = g => !g || !g.pro || g.value == null ? '' : `${bar(g)}<div class="gaugekey"><span><i class="k ${g.status}"></i>You ${num(g.value, g.key)}</span><span><i class="k zone"></i>Most pros ${range(g)}</span></div>`;
 function swingPage() {
   const d = cur(); if (!d) return home();
   const R = report(d), f = R.focus, shown = S.check || (f ? f.key : (R.maybe[0] || {}).key), g = d.grades.find(x => x.key === shown), pros = prosFor(d);
@@ -118,13 +118,12 @@ function swingPage() {
     <div class="streak">${dots}<span>${f.good} of ${f.recent.length} on track. Reach ${NEED} of ${OF} and we’ll move you to the next thing.</span></div></section>`
     : R.maybe.length ? `<section class="focus ok"><h1><span>Nothing certain yet. One thing to keep an eye on</span>${esc(ruleFor(R.maybe[0].key)[R.maybe[0].side].fault)}</h1><p>We saw this once, and one reading isn’t enough to send you off to change your swing. Upload another swing from the same angle to confirm it.</p>${gauge(R.maybe[0])}</section>`
     : `<section class="focus ok"><h1><span>Nothing clear to fix from this angle</span>${good.length} checks in the pro range</h1><p>Film one ${other} to check the rest of your swing.</p></section>`}
+  ${roomList(R, f)}
   <section><div class="tools"><h2>You and the pros</h2>${pros.length ? `<select id="pro" aria-label="Pro to compare with">${pros.map(p => `<option value="${p.id}" ${p.id === pro(d).id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>` : ''}</div>
     <div class="stage ${S.mode}"><figure><canvas id="cv-you"></canvas><figcaption>You</figcaption></figure>${pros.length ? `<figure class="p"><canvas id="cv-pro"></canvas><figcaption>${esc(pro(d).name)}</figcaption></figure>` : ''}</div>
     <div class="controls"><button class="btn round" id="play" aria-label="Play or pause">▶</button><input type="range" id="scrub" min="0" max="${d.keypoints.length - 1}" value="${S.frame}" aria-label="Position in swing"></div>
     <div class="chips">${KPOS.map(([k, l]) => `<button data-kp="${k}">${l}</button>`).join('')}${pros.length ? `<button id="mode" class="alt">${S.mode === 'side' ? 'Overlay pro on me' : 'Side by side'}</button>` : ''}</div>
-    ${g && g.value != null && pros.length ? `<p class="compare"><b>${esc(g.label)}</b> You ${num(g.value, g.key)} · ${esc(pro(d).name)} ${num(pro(d).metrics[g.key], g.key)} · most pros ${range(g)}</p>` : ''}</section>
-  ${R.parked.length ? `<details><summary>${R.parked.length} other thing${R.parked.length > 1 ? 's' : ''} we noticed</summary><p class="note">In order of importance. Leave these alone for now: changing one thing at a time works better.</p><ol start="${f ? 2 : 1}">${R.parked.map(x => row(x, ruleFor(x.key)[x.side].fault)).join('')}</ol></details>` : ''}
-  ${R.maybe.length > (f ? 0 : 1) ? `<details><summary>Seen once, not confirmed</summary><ul>${R.maybe.slice(f ? 0 : 1).map(x => row(x, ruleFor(x.key)[x.side].fault)).join('')}</ul></details>` : ''}
+    ${g && g.value != null && pros.length ? `<p class="compare"><b>${esc(g.label)}</b> You ${num(g.value, g.key)} · ${esc(pro(d).name)} ${num(pro(d).metrics[g.key], g.key)} · most pros ${range(g)}</p>${g.side && !(f && f.key === g.key) && ruleFor(g.key)[g.side]?.fix ? `<dl><dt>Feel</dt><dd>${esc(ruleFor(g.key)[g.side].fix)}</dd><dt>Drill</dt><dd>${esc(ruleFor(g.key)[g.side].drill)}</dd></dl>` : ''}` : ''}</section>
   ${good.length ? `<details><summary>${good.length} check${good.length > 1 ? 's' : ''} on track</summary><ul>${good.map(x => row(x, x.label)).join('')}</ul></details>` : ''}
   ${info.length || na.length ? `<details><summary>For information</summary><p class="note">One phone camera can’t judge these well enough to coach you on them.</p><ul>${info.map(x => row(x, x.label)).join('')}${na.map(x => `<li><span>${esc(x.label)}</span><span>couldn’t measure</span></li>`).join('')}</ul></details>` : ''}
   ${d.sample ? '<button class="btn primary" id="pick">Upload your own swing</button>' : `<section class="panel"><h2>Was this right?</h2><p class="note">You’re testing a beta. A quick answer helps us tune it.</p>
@@ -134,7 +133,23 @@ function swingPage() {
   <div class="row"><button class="btn" id="pick">Upload the next swing</button><button class="btn danger" id="del">${S.confirm === d.id ? 'Tap again to delete' : 'Delete this swing'}</button></div>`}
   <p class="note">Measured from one camera, so distances are estimates. This is not medical advice: stop if a drill hurts.</p>`;
 }
-const row = (x, name) => `<li><button class="linkish" data-check="${x.key}">${esc(name)}</button><span>${num(x.value, x.key)}<small> pros ${range(x)}</small></span></li>`;
+// Every recommendation, biggest gap first. Bars share one scale, so their lengths can be compared.
+function roomList(R, f) {
+  if (!R.room.length) return '';
+  const max = Math.max(4, ...R.room.map(x => x.rank));
+  const card = (x, i) => {
+    const t = ruleFor(x.key)[x.side], isF = f && f.key === x.key;
+    return `<li><button data-check="${x.key}" class="${isF ? 'isf' : ''}"><canvas data-mini="${x.key}" aria-hidden="true"></canvas><span class="rt">
+      <span class="rh"><b>${i + 1}. ${esc(t.fault)}</b>${isF ? '<em>Your focus</em>' : x.maybe ? '<em class="q">Seen once</em>' : ''}</span>
+      <i class="gap"><i class="${x.status}" style="width:${(x.rank / max * 100).toFixed(1)}%"></i></i>
+      <span class="rv"><strong>${gapText(x)}</strong> outside the pro range</span><small>You ${num(x.value, x.key)} · most pros ${range(x)}</small></span></button></li>`;
+  };
+  return `<section class="room"><h2>Where you have the most room to improve</h2><p class="note">Biggest gap first. The bars put inches and degrees on one scale, allowing for how precisely a phone video shows each one. White is you, blue is the pro.</p>
+    <ol>${R.room.map(card).join('')}</ol>
+    ${R.room.length > 1 ? `<p class="note">Work on ${f ? 'your focus' : 'one'} first and leave the rest for now. Tap any of them to see it up close.</p>` : ''}</section>`;
+}
+const gapText = x => { const u = ruleFor(x.key).unit; return u === 'in' ? `${x.gap.toFixed(1)} in` : u === '°' ? `${Math.round(x.gap)}°` : u === '×' ? `${x.gap.toFixed(2)}× shoulder width` : x.gap.toFixed(1); };
+const row = (x, name) => `<li><button class="linkish" data-check="${x.key}">${esc(name)}</button><span>${num(x.value, x.key)}<small> pros ${range(x)}</small></span>${x.pro ? `<div class="mini">${bar(x)}</div>` : ''}</li>`;
 function historyPage() {
   return `<h1>My swings</h1>${S.swings.length ? `<ul class="list">${[...S.swings].reverse().map(s => { const f = report(s).focus; return `<li><button data-open="${s.id}"><img alt="" src="${esc(s.thumb)}"><span><b>${esc(s.club)}</b> ${VIEW[s.view]}<small>${when(s.created)}</small><small>${f ? esc(f.text.fault) : 'Nothing clear to fix'}</small></span></button></li>`; }).join('')}</ul>
     <button class="btn danger" id="wipe">${S.confirm === 'all' ? 'Tap again to delete everything' : 'Delete all my swings'}</button>` : '<p>No swings yet. Upload one and it will show up here.</p><button class="btn primary" id="pick">Upload a swing</button>'}
@@ -159,6 +174,10 @@ async function paint() {
   if (p && $('#cv-pro')) drawProLike($('#cv-pro'), d, p, proIndex(S.frame, d.kp), { key, overlay: r && r.overlay });
   $('#scrub').value = S.frame; $$('[data-kp]').forEach(b => b.setAttribute('aria-pressed', d.kp[b.dataset.kp] === S.frame));
 }
+async function paintMinis() {
+  const d = cur(); if (!d) return; const im = await image(d), p = prosFor(d).length ? pro(d) : null;
+  for (const c of $$('[data-mini]')) { const k = c.dataset.mini, q = ruleFor(k); drawUser(c, d, im, d.kp[q.at], { grade: d.grades.find(g => g.key === k), overlay: q.overlay, pro: p, bold: 2 }); }
+}
 let raf = 0, t0 = 0;
 function play(on) { S.playing = on; cancelAnimationFrame(raf); const b = $('#play'); if (b) b.textContent = on ? '❚❚' : '▶'; if (on) { t0 = 0; raf = requestAnimationFrame(tick); } }
 function tick(t) { const d = cur(); if (!S.playing || !d || S.page !== 'swing') return; if (!t0) t0 = t; if (t - t0 > 1000 / (d.fps * 0.3)) { t0 = t; S.frame = (S.frame + 1) % d.keypoints.length; paint(); } raf = requestAnimationFrame(tick); }
@@ -169,6 +188,7 @@ function go(p) { play(false); S.page = p; S.confirm = null; S.found = 0; if (p =
 function summary(d) {
   const R = report(d), f = R.focus;
   return [`Lowpoint beta feedback`, `${d.club}, ${VIEW[d.view]}${d.slow > 1 ? `, slow motion ${d.slow}x` : ''}, tracking ${d.quality.level}`, `Focus: ${f ? f.text.fault : 'none'}`, R.maybe.length ? `Unconfirmed: ${R.maybe.map(m => ruleFor(m.key)[m.side].fault).join(', ')}` : '', `Was it right? ${d.verdict || 'not answered'}`, d.note ? `Note: ${d.note}` : '', '',
+    'Room to improve, biggest first:', ...R.room.map((x, i) => `${i + 1}. ${ruleFor(x.key)[x.side].fault}: ${gapText(x)} outside pro range${x.maybe ? ' (seen once)' : ''}`), '',
     ...d.grades.map(g => `${g.label}: ${num(g.value, g.key)} (pros ${range(g) || 'n/a'}) ${g.status}`), '', `Browser: ${navigator.userAgent}`].join('\n');
 }
 async function share(d) {
@@ -197,7 +217,7 @@ function render() {
   $$('[data-verdict]').forEach(b => b.onclick = () => { keepNote(d); d.verdict = b.dataset.verdict; save(); $$('[data-verdict]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); });
   on('#note', 'onchange', () => { keepNote(d); save(); }); on('#share', 'onclick', () => { keepNote(d); save(); share(d); });
   on('#del', 'onclick', async () => { if (S.confirm !== d.id) { S.confirm = d.id; keepNote(d); return render(); } await deleteSwing(d.id).catch(() => {}); S.swings = S.swings.filter(s => s.id !== d.id); go('history'); });
-  paint();
+  paint(); paintMinis();
 }
 $('#go-home').onclick = () => go('home'); $('#go-history').onclick = () => go('history');
 for (const id of ['#in-file', '#in-cam']) $(id).onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (S.job && S.job.error) S.job = null; start(f); };

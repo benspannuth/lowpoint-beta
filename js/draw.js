@@ -51,16 +51,16 @@ const blank = cv => { cv.width = W; cv.height = H; const ctx = cv.getContext('2d
 // pro units -> the user's canvas: same size, same feet position, same direction
 function proMap(sw) { const c = frameOf(sw), A = sw.keypoints[sw.kp.address], T = torso(A) * c.k / 100, o = c.X(anm(A)); return p => [o[0] + sw.facing * p[0] * T, o[1] + p[1] * T]; }
 
-export function drawUser(cv, sw, image, f, { grade, overlay, pro } = {}) {
-  const ctx = blank(cv), { k, ox, oy, X } = frameOf(sw), r = 0.9, sp = sw.sprite; f = Math.max(0, Math.min(sw.keypoints.length - 1, f));
+export function drawUser(cv, sw, image, f, { grade, overlay, pro, bold = 1 } = {}) {
+  const ctx = blank(cv), { k, ox, oy, X } = frameOf(sw), r = 0.9 * bold, sp = sw.sprite; f = Math.max(0, Math.min(sw.keypoints.length - 1, f));
   if (image) {
     const s = sp.tile_w / sw.frame_w, sx = Math.max(0, ox), sy = Math.max(0, oy), ex = Math.min(sw.frame_w, ox + W / k), ey = Math.min(sw.frame_h, oy + H / k);
     ctx.drawImage(image, (f % sp.cols) * sp.tile_w + sx * s, Math.floor(f / sp.cols) * sp.tile_h + sy * s, (ex - sx) * s, (ey - sy) * s, (sx - ox) * k, (sy - oy) * k, (ex - sx) * k, (ey - sy) * k);
     if (pro) { ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(0, 0, W, H); }
   }
   const F = sw.keypoints[f], A = sw.keypoints[sw.kp.address], col = grade ? MARK[grade.status] || YOU : YOU;
-  if (pro) bones(ctx, pro.frames[proIndex(f, sw.kp)], proMap(sw), PRO, 5);
-  bones(ctx, F, X, image ? 'rgba(255,255,255,.8)' : YOU, image ? 3 : 5);
+  if (pro) bones(ctx, pro.frames[proIndex(f, sw.kp)], proMap(sw), PRO, 5 * bold);
+  bones(ctx, F, X, image ? 'rgba(255,255,255,.8)' : YOU, (image ? 3 : 5) * bold);
   if (grade && overlay) { if (overlay === 'hands') handTrail(ctx, sw.keypoints, Math.min(f, sw.kp.impact), sw.kp.top, X, r, col, '#c8d4ce'); else marks(ctx, grade.key, overlay, F, A, X, r, H, W, col, '#c8d4ce'); }
 }
 export function drawProLike(cv, sw, pro, i, { key, overlay } = {}) {

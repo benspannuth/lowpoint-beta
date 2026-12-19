@@ -143,34 +143,29 @@ export function quality(K, P, kp, fps, view, W, H) {
 export function normFor(norms, view, club, key) { const v = norms[view] || {}, g = clubGroup(club); return (v[g] && v[g][key]) || (v.all && v.all[key]) || null; }
 
 export function grade(metrics, view, club, norms) {
-  const long = /driver|wood/.test(clubGroup(club));
   return RULES.filter(r => r.view === view || r.view === 'both').map(r => {
     const N = normFor(norms, view, club, r.key), v = metrics[r.key], base = { key: r.key, label: r.label, phase: r.phase, unit: r.unit, value: v ?? null };
     if (!N || v == null) return { ...base, status: 'na', side: null, severity: 0, rank: 0 };
     const side = v < N.p10 ? 'low' : v > N.p90 ? 'high' : null, beyond = side === 'low' ? N.p10 - v : side === 'high' ? v - N.p90 : 0;
     const sev = side && r[side] ? beyond / r.m : 0;            // distance outside the pro range, in measurement margins
     const status = sev <= 1 ? 'good' : sev <= 2 ? 'watch' : 'fix';
-    let w = r.w;
-    if (r.key === 'slide_impact' && side === 'low' && !long) w += 1;
-    if (r.key === 'head_at_impact' && side === 'high' && long) w += 1;
-    return { ...base, side: status === 'good' ? null : side, status, severity: r2(sev), rank: status === 'good' || !r.focus ? 0 : r2(w * Math.min(3, sev)), pro: [N.p10, N.p50, N.p90] };
+    return { ...base, side: status === 'good' ? null : side, status, severity: r2(sev), gap: r2(beyond), rank: status === 'good' || !r.focus ? 0 : r2(sev), pro: [N.p10, N.p50, N.p90] };
   });
 }
 
-// All faults worth coaching, most important first. Effects of a listed fault are folded under their likely cause.
+// All faults worth coaching, sorted by room for improvement: distance outside the pro range, in measurement margins so inches and degrees compare.
 // repeats: how often each fault (key+side) showed up in earlier swings. A clear miss counts straight away; a borderline one, a fragile check
 // (`repeat`), or any reading from a swing without a still address (soft) has to show up twice first.
+export const byRoom = (x, y) => y.rank - x.rank || ruleFor(y.key).w - ruleFor(x.key).w;   // biggest gap first; coaching priority only breaks ties
 export const confirmed = (g, repeats = {}, soft = false) => (g.status === 'fix' && !ruleFor(g.key).repeat && !soft) || (repeats[g.key + g.side] || 0) >= 1;
-export const maybes = (grades, repeats, soft) => grades.filter(g => g.rank > 0 && !confirmed(g, repeats, soft)).sort((x, y) => y.rank - x.rank);
+export const maybes = (grades, repeats, soft) => grades.filter(g => g.rank > 0 && !confirmed(g, repeats, soft)).sort(byRoom);
 export function rankFaults(grades, repeats = {}, soft = false) {
   const c = grades.filter(g => g.rank > 0 && confirmed(g, repeats, soft)).map(g => ({ ...g, alsoHelps: [] }));
-  if (c.some(g => g.status === 'fix' && g.phase !== 'Setup')) for (const g of c) if (g.phase === 'Setup' && g.status === 'watch') g.rank = Math.min(g.rank, 4);
-  const drop = new Set();
   for (const [ck, cs, ek, es] of CAUSES) {
     const p = c.find(g => g.key === ck && g.side === cs), q = c.find(g => g.key === ek && g.side === es);
-    if (p && q && !drop.has(ck) && !drop.has(ek) && p.rank >= 0.5 * q.rank) { p.rank = r2(p.rank + 0.4 * q.rank); p.alsoHelps.push(ruleFor(ek)[es].fault); drop.add(ek); }
+    if (p && q) p.alsoHelps.push(ruleFor(ek)[es].fault);
   }
-  return c.filter(g => !drop.has(g.key)).sort((x, y) => y.rank - x.rank);
+  return c.sort(byRoom);
 }
 
 // One thing at a time. Replays swings (oldest first; same view and club group). The focus stays put until 4 of the last 5 swings are good.

@@ -1,6 +1,6 @@
 // The checks and the coaching copy. Targets are NOT here: they come from data/norms.json (measured on pro swings).
 // low / high: what it means when the value is below / above the pro range. null = not worth coaching on that side.
-// w: coaching priority 1-5.  focus:false = shown for information only, never the thing to work on.
+// w: coaching priority 1-5, used only to break ties.  focus:false = shown for information only, never the thing to work on.
 // m: measurement margin (an estimate). A value must be this far outside the pro range before it is called a fault.
 // words: plain-language direction for negative / positive values.
 // repeat: only becomes a focus when it shows up in more than one swing.
